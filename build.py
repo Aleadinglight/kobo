@@ -31,7 +31,7 @@ if not wheels:
 sys.path[:0] = [str(wheels[-1]), str(ROOT)]
 
 from scripts import fonts, verify  # noqa: E402
-from scripts.targets import FONT_DIR, TARGETS  # noqa: E402
+from scripts.targets import FONT_DIR, SOURCES as SOURCE_FOLDERS, TARGETS  # noqa: E402
 
 
 def fail(step, errors):
@@ -73,33 +73,36 @@ def check_tgz(outputs):
 
 
 def main():
-    print(f"Reading fonts from {SOURCES.relative_to(ROOT)}/")
-    picked, errors = fonts.load_sources(SOURCES)
-    if errors:
-        fail("Finding source fonts", errors)
-    for style, (label, _, _) in picked.items():
-        print(f"   {style:<11} {label}")
-    source_family = fonts.family_name(picked["Regular"][2])
-
-    errors = verify.check_sources(picked)
-    if errors:
-        fail("Source font check", errors)
-    print(f"✅ Source fonts OK ({source_family})")
+    sources = {}
+    for folder in SOURCE_FOLDERS:
+        src_dir = SOURCES / folder
+        print(f"Reading fonts from {src_dir.relative_to(ROOT)}/")
+        picked, errors = fonts.load_sources(src_dir)
+        if errors:
+            fail(f"Finding source fonts in {folder}/", errors)
+        for style, (label, _, _) in picked.items():
+            print(f"   {style:<13} {label}")
+        errors = verify.check_sources(picked)
+        if errors:
+            fail(f"Source font check ({folder}/)", errors)
+        print(f"✅ {folder}: {fonts.family_name(picked['Regular'][2])} OK")
+        sources[folder] = picked
 
     outputs = {}
-    for filename, family, subfamily, weight, style in TARGETS:
-        font = fonts.rebrand(picked[style][1], family, subfamily, weight)
+    for filename, family, subfamily, weight, folder, style in TARGETS:
+        font = fonts.rebrand(sources[folder][style][1], family, subfamily, weight)
         buf = io.BytesIO()
         font.save(buf)
         outputs[filename] = buf.getvalue()
 
-    errors = verify.check_outputs(outputs, source_family)
+    errors = verify.check_outputs(outputs, sources)
     if errors:
         fail("Output font check", errors)
     print(f"✅ {len(outputs)} Kobo fonts OK")
 
-    OUT.mkdir(exist_ok=True)
-    (OUT / "fonts").mkdir(exist_ok=True)
+    (OUT / "fonts").mkdir(parents=True, exist_ok=True)
+    for old in (OUT / "fonts").glob("*.ttf"):
+        old.unlink()
     for filename, data in outputs.items():
         (OUT / "fonts" / filename).write_bytes(data)
     write_tgz(outputs)

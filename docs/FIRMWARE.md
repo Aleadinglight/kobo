@@ -135,3 +135,15 @@ without `₫`), with fonttools `getBestCmap()`. Missing count per family:
 Other reading fonts shown in the picker may live elsewhere or be downloaded
 on demand; not checked. User fonts go in `/mnt/onboard/fonts` (the `fonts`
 folder on the USB drive), per `strings libnickel.so.1.0.0`.
+
+## Clara BW still asks for Avenir
+
+```sh
+strings -n 4 usr/local/Kobo/libnickel.so.1.0.0 | grep -iE 'avenir|georgia'
+```
+
+Clara BW 4.45 has no Avenir/Georgia font files, but its nickel still has
+`font-family: Avenir, "Rakuten Sans", sans-serif;` and the names
+`Avenir Next`, `Avenir.ttf`, `Georgia`. Stock falls back to Rakuten Sans.
+On-device test: replacing Avenir/Georgia with empty files did not change the
+bold home screen, so they aren't its cause.

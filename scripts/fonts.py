@@ -8,7 +8,8 @@ from fontTools.ttLib import TTFont
 
 from .targets import STYLES
 
-RIBBI = {"Regular": "Regular", "Bold": "Bold", "Italic": "Italic", "Bold Italic": "BoldItalic"}
+# Style name in the font (name ID 17, else 2) -> key in targets.STYLES.
+STYLE_NAMES = {"Regular": "Regular", "Italic": "Italic", "Medium": "Medium", "Medium Italic": "MediumItalic"}
 
 # Name IDs we set ourselves, or drop because they carry the source name.
 REPLACED_IDS = {1, 2, 3, 4, 6, 16, 17, 21, 22, 25}
@@ -44,9 +45,9 @@ def load_sources(src_dir):
         if "fvar" in font:
             variable.append(label)
             continue
-        style = RIBBI.get(_style_name(font))
+        style = STYLE_NAMES.get(_style_name(font))
         if style is None or font["OS/2"].usWidthClass != 5:
-            continue  # other weights (Light, Black...) and widths (Condensed...)
+            continue  # other weights (Light, Bold...) and widths (Condensed...)
         found.setdefault(style, []).append((label, data, font))
 
     errors, picked = [], {}
@@ -63,7 +64,8 @@ def load_sources(src_dir):
 
 
 def rebrand(source_bytes, family, subfamily, weight):
-    """Return a TTFont with the source outlines under the stock family/subfamily name."""
+    """Return a TTFont with the source outlines under the stock family/subfamily name.
+    weight 700 also sets the bold flags, so the Kobo treats the file as its Bold."""
     # Keep head.modified from the source so rebuilds are byte-identical.
     font = TTFont(io.BytesIO(source_bytes), recalcTimestamp=False)
     old_family = family_name(font)
@@ -84,5 +86,9 @@ def rebrand(source_bytes, family, subfamily, weight):
     if "STAT" in font:
         del font["STAT"]
 
-    font["OS/2"].usWeightClass = weight
+    os2, head = font["OS/2"], font["head"]
+    os2.usWeightClass = weight
+    if weight >= 700:
+        os2.fsSelection = (os2.fsSelection | 0x20) & ~0x40  # BOLD on, REGULAR off
+        head.macStyle |= 1
     return font
