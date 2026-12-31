@@ -2,9 +2,6 @@
 
 FONT_DIR = "usr/local/Trolltech/QtEmbedded-4.6.2-arm/lib/fonts"
 
-# Source folders under sources/, one font family each.
-SOURCES = ("sans", "serif")
-
 # Source style -> (usWeightClass, italic) that the source file must have.
 # Kobo's Bold slots get Medium: the full Bold looked too heavy on device.
 STYLES = {
@@ -14,14 +11,14 @@ STYLES = {
     "MediumItalic": (500, True),
 }
 
-# (filename, family, subfamily, weight, source folder, source style)
+# (filename, family, subfamily, weight, source style)
 TARGETS = [
-    ("RakutenSansUIApp-Regular.ttf", "Rakuten Sans", "Regular", 400, "sans", "Regular"),
-    ("RakutenSansUIApp-Bold.ttf", "Rakuten Sans", "Bold", 700, "sans", "Medium"),
-    ("RakutenSansUIApp-Italic.ttf", "Rakuten Sans", "Italic", 400, "sans", "Italic"),
-    ("RakutenSansUIApp-BoldItalic.ttf", "Rakuten Sans", "Bold Italic", 700, "sans", "MediumItalic"),
-    ("RakutenSerifApp-Regular.ttf", "Rakuten Serif", "Regular", 400, "serif", "Regular"),
-    ("RakutenSerifApp-Bold.ttf", "Rakuten Serif", "Bold", 700, "serif", "Medium"),
-    ("RakutenSerifApp-Italic.ttf", "Rakuten Serif", "Italic", 400, "serif", "Italic"),
-    ("RakutenSerifApp-BoldItalic.ttf", "Rakuten Serif", "Bold Italic", 700, "serif", "MediumItalic"),
+    ("RakutenSansUIApp-Regular.ttf", "Rakuten Sans", "Regular", 400, "Regular"),
+    ("RakutenSansUIApp-Bold.ttf", "Rakuten Sans", "Bold", 700, "Medium"),
+    ("RakutenSansUIApp-Italic.ttf", "Rakuten Sans", "Italic", 400, "Italic"),
+    ("RakutenSansUIApp-BoldItalic.ttf", "Rakuten Sans", "Bold Italic", 700, "MediumItalic"),
+    ("RakutenSerifApp-Regular.ttf", "Rakuten Serif", "Regular", 400, "Regular"),
+    ("RakutenSerifApp-Bold.ttf", "Rakuten Serif", "Bold", 700, "Medium"),
+    ("RakutenSerifApp-Italic.ttf", "Rakuten Serif", "Italic", 400, "Italic"),
+    ("RakutenSerifApp-BoldItalic.ttf", "Rakuten Serif", "Bold Italic", 700, "MediumItalic"),
 ]

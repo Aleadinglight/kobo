@@ -15,9 +15,7 @@ kobo/
 │   ├── PLAN.md  TODO.md        # progress and open questions
 │   └── FIRMWARE.md             # what stock firmware contains
 ├── build.py                    # the one command
-├── sources/
-│   ├── sans/                   # Noto Sans Regular/Italic/Medium/MediumItalic + OFL
-│   └── serif/                  # Noto Serif, same 4 styles + OFL
+├── sources/                    # Noto Sans Regular/Italic/Medium/MediumItalic + OFL
 ├── vendor/
 │   └── fonttools-4.60.2-py3-none-any.whl
 ├── scripts/
@@ -57,11 +55,11 @@ Git-ignored: `build/` (fonts + `KoboRoot.tgz`).
       notes
 - [ ] User installs on device, records result in TODO W2
 
-### 4. Bold UI fix + serif
+### 4. Bold UI fix
 - [x] Diagnosed on Clara BW: home screen uses the Rakuten Sans Bold file;
       Medium in the Bold slots looked right
-- [x] Rakuten Sans → Noto Sans, Rakuten Serif → Noto Serif; Bold slots use
-      Medium; Avenir/Georgia dropped (8 files)
+- [x] Rakuten Sans and Serif → Noto Sans; Bold slots use Medium;
+      Avenir/Georgia dropped (8 files). Noto Serif tried, rejected
 - [ ] User confirms the new build on device, then PR + Release
 
 ## Done when

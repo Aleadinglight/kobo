@@ -1,12 +1,9 @@
 # Vietnamese system UI font for Kobo
 
-Replaces the Kobo's **system UI fonts** with fonts that cover every
-Vietnamese letter:
-
-| Kobo font | Replaced with |
-|---|---|
-| Rakuten Sans | [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans) ([license](sources/sans/OFL.txt)) |
-| Rakuten Serif | [Noto Serif](https://fonts.google.com/noto/specimen/Noto+Serif) ([license](sources/serif/OFL.txt)) |
+Replaces the Kobo's **system UI fonts** (Rakuten Sans and Rakuten Serif)
+with [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans)
+([SIL Open Font License](sources/OFL.txt)), which covers every Vietnamese
+letter.
 
 The system UI fonts are the ones the Kobo uses for its own screens: library,
 book titles and authors, menus, settings, table of contents, reading
@@ -44,10 +41,9 @@ This project doesn't change the book font. To add your own book font:
 ## Use your own font
 
 1. Clone this repository.
-2. Replace the files in `sources/sans/` (for Rakuten Sans) and/or
-   `sources/serif/` (for Rakuten Serif) with your font's four static `.ttf`
+2. Replace the files in `sources/` with your font's four static `.ttf`
    files: **Regular, Italic, Medium, Medium Italic**, plus its license. A
-   Google Fonts zip ("Download family") dropped in the folder also works.
+   Google Fonts zip ("Download family") dropped in `sources/` also works.
 3. Build (needs only Python 3.9+):
 
    ```sh
@@ -62,9 +58,8 @@ If your font isn't suitable, the build stops and says why.
 
 **What does the build do?**
 
-1. Picks Regular, Italic, Medium and Medium Italic from `sources/sans/` and
-   `sources/serif/`, and checks them (correct weights and styles, full
-   Vietnamese coverage).
+1. Picks Regular, Italic, Medium and Medium Italic from `sources/` and
+   checks them (correct weights and styles, full Vietnamese coverage).
 2. Makes 8 fonts, one per Kobo system UI font file, and in each one:
    - renames the font's **internal name** to the Kobo's (e.g. *Noto Sans
      Medium* → *Rakuten Sans Bold*). The Kobo finds fonts by this name.

@@ -2,7 +2,7 @@
 
 Builds `KoboRoot.tgz`: a patch that replaces the Kobo **system UI fonts**
 Rakuten Sans and Rakuten Serif (the fonts of the Kobo's own screens: titles,
-menus, progress, TOC) with Vietnamese-capable fonts. Only these two families
+menus, progress, TOC) with Noto Sans, which covers Vietnamese. Only these two families
 matter. In user docs say "system UI font" vs "book font",
 not "interface".
 
@@ -45,11 +45,10 @@ nickel process. We don't touch reading fonts.
 
 ## Source fonts
 
-- `sources/sans/` → Rakuten Sans: Noto Sans v2.015 static Regular, Italic,
-  Medium, MediumItalic `.ttf` + `OFL.txt`.
-- `sources/serif/` → Rakuten Serif: Noto Serif, the same 4 styles + `OFL.txt`.
-- Both fetched from the Google Fonts manifest. A Google Fonts family zip
-  dropped in a folder works too: the build picks those 4 normal-width statics
+- `sources/`: Noto Sans v2.015 static Regular, Italic, Medium, MediumItalic
+  `.ttf` + `OFL.txt`, fetched from the Google Fonts manifest. It feeds both
+  Rakuten Sans and Rakuten Serif (Noto Serif was tried and rejected: the user
+  found it ugly on device). A Google Fonts family zip dropped there works too: the build picks those 4 normal-width statics
   and ignores variable, other weights and other widths (`scripts/fonts.py`).
 - Code must not hardcode the source's name; read it from the font files.
 - README names the real fonts and links their licenses, even though the
@@ -62,14 +61,14 @@ against firmware (see `docs/FIRMWARE.md`). Weight = stock `usWeightClass`.
 
 | Filename | Family | Subfamily | Weight | Source |
 |---|---|---|---|---|
-| RakutenSansUIApp-Regular.ttf | Rakuten Sans | Regular | 400 | sans Regular |
-| RakutenSansUIApp-Bold.ttf | Rakuten Sans | Bold | 700 | sans Medium |
-| RakutenSansUIApp-Italic.ttf | Rakuten Sans | Italic | 400 | sans Italic |
-| RakutenSansUIApp-BoldItalic.ttf | Rakuten Sans | Bold Italic | 700 | sans MediumItalic |
-| RakutenSerifApp-Regular.ttf | Rakuten Serif | Regular | 400 | serif Regular |
-| RakutenSerifApp-Bold.ttf | Rakuten Serif | Bold | 700 | serif Medium |
-| RakutenSerifApp-Italic.ttf | Rakuten Serif | Italic | 400 | serif Italic |
-| RakutenSerifApp-BoldItalic.ttf | Rakuten Serif | Bold Italic | 700 | serif MediumItalic |
+| RakutenSansUIApp-Regular.ttf | Rakuten Sans | Regular | 400 | Regular |
+| RakutenSansUIApp-Bold.ttf | Rakuten Sans | Bold | 700 | Medium |
+| RakutenSansUIApp-Italic.ttf | Rakuten Sans | Italic | 400 | Italic |
+| RakutenSansUIApp-BoldItalic.ttf | Rakuten Sans | Bold Italic | 700 | MediumItalic |
+| RakutenSerifApp-Regular.ttf | Rakuten Serif | Regular | 400 | Regular |
+| RakutenSerifApp-Bold.ttf | Rakuten Serif | Bold | 700 | Medium |
+| RakutenSerifApp-Italic.ttf | Rakuten Serif | Italic | 400 | Italic |
+| RakutenSerifApp-BoldItalic.ttf | Rakuten Serif | Bold Italic | 700 | MediumItalic |
 
 Bold slots get **Medium** outlines but are labeled Bold (weight 700, bold
 flags on) so the Kobo still uses them as its Bold. Full Bold looked too heavy
@@ -83,7 +82,7 @@ name based on a firmware listing, never by guessing.
 
 One script, two passes. Any failure stops the build.
 
-**Sources (before rebrand), per folder:**
+**Sources (before rebrand):**
 - `usWeightClass`: 400 Regular/Italic, 500 Medium/MediumItalic
 - Bold flag off on all four (Medium is not a bold style)
 - 4 distinct file hashes
@@ -98,7 +97,7 @@ One script, two passes. Any failure stops the build.
 - Weight matches the table; italic flag per style; bold flags on exactly
   the Bold slots
 - Outlines match the intended source style (compares glyph data): catches
-  a wrong source in a slot, e.g. Regular in a Bold slot or sans in serif
+  a wrong source in a slot, e.g. Regular in a Bold slot
 - Family/subfamily match the table
 - Source font names appear nowhere in the name table
 - Vietnamese coverage survived
@@ -113,8 +112,8 @@ OS-specific scripts.
   (official pure-Python wheel, sha256 matches PyPI, MIT). 4.60.2 is the
   newest that supports Python 3.9, which is what macOS's command-line tools
   ship. `build.py` puts it on `sys.path` and imports from it directly.
-- Pipeline: for `sources/sans/` and `sources/serif/`: pick the 4 styles →
-  verify sources → rebrand to the 8 targets → verify outputs → write
+- Pipeline: pick the 4 styles from `sources/` → verify sources → rebrand to
+  the 8 targets → verify outputs → write
   `build/KoboRoot.tgz` with Python's `tarfile`.
 - The tgz: exactly the 8 files under `usr/local/Trolltech/QtEmbedded-4.6.2-arm/lib/fonts/`,
   USTAR, owner root, mode 0644, **no directory entries** (extracting over `/`

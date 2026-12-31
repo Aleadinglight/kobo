@@ -55,12 +55,12 @@ _None._
 
 ## Resolved
 
-- [x] Source fonts → `sources/sans/` Noto Sans and `sources/serif/` Noto
-  Serif, Regular/Italic/Medium/MediumItalic + OFL.txt each, from the Google
-  Fonts manifest.
+- [x] Source font → Noto Sans Regular/Italic/Medium/MediumItalic + OFL.txt
+  in `sources/`, from the Google Fonts manifest.
 - [x] Bold slots → Noto Medium (labeled Bold). Chosen after device tests:
   Regular looked normal but removes all bold, SemiBold too heavy, Medium OK.
-- [x] One source or separate serif? → Separate: Noto Serif for Rakuten Serif.
+- [x] One source or separate serif? → One source (Noto Sans). Noto Serif
+  for Rakuten Serif was tried and rejected: looked ugly on device.
 - [x] Target devices? → Libra H2O (4.38.23697) + Clara BW 2024.
 - [x] Ship Avenir/Georgia? → No (changed). Only Rakuten Sans/Serif matter;
   the build ships just those 8 files.

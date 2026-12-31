@@ -31,7 +31,7 @@ if not wheels:
 sys.path[:0] = [str(wheels[-1]), str(ROOT)]
 
 from scripts import fonts, verify  # noqa: E402
-from scripts.targets import FONT_DIR, SOURCES as SOURCE_FOLDERS, TARGETS  # noqa: E402
+from scripts.targets import FONT_DIR, TARGETS  # noqa: E402
 
 
 def fail(step, errors):
@@ -73,29 +73,25 @@ def check_tgz(outputs):
 
 
 def main():
-    sources = {}
-    for folder in SOURCE_FOLDERS:
-        src_dir = SOURCES / folder
-        print(f"Reading fonts from {src_dir.relative_to(ROOT)}/")
-        picked, errors = fonts.load_sources(src_dir)
-        if errors:
-            fail(f"Finding source fonts in {folder}/", errors)
-        for style, (label, _, _) in picked.items():
-            print(f"   {style:<13} {label}")
-        errors = verify.check_sources(picked)
-        if errors:
-            fail(f"Source font check ({folder}/)", errors)
-        print(f"✅ {folder}: {fonts.family_name(picked['Regular'][2])} OK")
-        sources[folder] = picked
+    print(f"Reading fonts from {SOURCES.relative_to(ROOT)}/")
+    source, errors = fonts.load_sources(SOURCES)
+    if errors:
+        fail("Finding source fonts", errors)
+    for style, (label, _, _) in source.items():
+        print(f"   {style:<13} {label}")
+    errors = verify.check_sources(source)
+    if errors:
+        fail("Source font check", errors)
+    print(f"✅ Source fonts OK ({fonts.family_name(source['Regular'][2])})")
 
     outputs = {}
-    for filename, family, subfamily, weight, folder, style in TARGETS:
-        font = fonts.rebrand(sources[folder][style][1], family, subfamily, weight)
+    for filename, family, subfamily, weight, style in TARGETS:
+        font = fonts.rebrand(source[style][1], family, subfamily, weight)
         buf = io.BytesIO()
         font.save(buf)
         outputs[filename] = buf.getvalue()
 
-    errors = verify.check_outputs(outputs, sources)
+    errors = verify.check_outputs(outputs, source)
     if errors:
         fail("Output font check", errors)
     print(f"✅ {len(outputs)} Kobo fonts OK")

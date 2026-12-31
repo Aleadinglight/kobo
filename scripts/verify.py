@@ -47,7 +47,7 @@ def _font_checks(label, font, weight, italic, bold):
 
 
 def check_sources(source):
-    """source: {style: (label, bytes, TTFont)} for one source folder, from fonts.load_sources.
+    """source: {style: (label, bytes, TTFont)} from fonts.load_sources.
     Medium is not a bold style, so every source must have the bold flag off."""
     errors = []
     for style, (label, _, font) in source.items():
@@ -64,8 +64,8 @@ def _outline(font, ch):
     return glyf[font.getBestCmap()[ord(ch)]].compile(glyf)
 
 
-def check_outputs(outputs, sources):
-    """outputs: {filename: bytes} as written. sources: {folder: {style: (label, bytes, TTFont)}}.
+def check_outputs(outputs, source):
+    """outputs: {filename: bytes} as written. source: {style: (label, bytes, TTFont)}.
     Re-reads every output from bytes."""
     errors = []
     expected = {t[0] for t in TARGETS}
@@ -74,21 +74,18 @@ def check_outputs(outputs, sources):
                       f"missing {sorted(expected - set(outputs))}")
 
     from .fonts import family_name
-    tokens = set()
-    for source in sources.values():
-        fam = family_name(next(iter(source.values()))[2])
-        tokens |= {fam.lower(), fam.replace(" ", "").lower()}
+    fam = family_name(source["Regular"][2])
+    tokens = {fam.lower(), fam.replace(" ", "").lower()}
 
-    for filename, family, subfamily, weight, folder, style in TARGETS:
+    for filename, family, subfamily, weight, style in TARGETS:
         if filename not in outputs:
             continue
         font = TTFont(io.BytesIO(outputs[filename]))
         errors += _font_checks(filename, font, weight, STYLES[style][1], weight >= 700)
 
         # Right source in the right slot: outlines must match the source style exactly.
-        src_font = sources[folder][style][2]
-        if any(_outline(font, ch) != _outline(src_font, ch) for ch in "Hnoaệ"):
-            errors.append(f"{filename}: letters don't come from {folder} {style}")
+        if any(_outline(font, ch) != _outline(source[style][2], ch) for ch in "Hnoaệ"):
+            errors.append(f"{filename}: letters don't come from the {style} source")
 
         name = font["name"]
         if name.getDebugName(1) != family or name.getDebugName(2) != subfamily:
