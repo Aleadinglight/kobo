@@ -23,7 +23,12 @@ _None._
   - menus / library titles show Vietnamese correctly (no boxes)
   - UI text is not bold
   - device model + firmware version
-  > Result:
+  > Clara BW: Vietnamese OK. Full Bold looked too heavy on the home screen;
+  > Medium in the Bold slots looked OK. Pending: confirm the final build.
+- [ ] **W3. Why stock bold looks lighter is unknown.** Our full Bold
+  measured as dark as stock Bold, and removing Avenir/Georgia didn't help.
+  Medium is the chosen fix. Untested idea: stock fonts are QTD-wrapped and
+  ours are plain TTF; a QTD-wrapped build was made but never tried.
 
 ## Improvement
 
@@ -35,7 +40,6 @@ _None._
 - [ ] **I3. Render preview** — PNG of a Vietnamese sample line per output.
 - [ ] **I4. Firmware check script** — turn the `FIRMWARE.md` commands into
   `scripts/inspect_firmware.py`, to re-run after future firmware updates.
-- [ ] **I5. Old bold tgz** — if found, run it through the same inspection.
 - [ ] **I6. Dictionary** — separate install, out of scope.
 - [ ] **I7. `kobo-drive.zip` release extra** — reading fonts in `fonts/` and
   sleep images in `.kobo/screensaver/`, laid out like the Kobo USB drive.
@@ -51,14 +55,15 @@ _None._
 
 ## Resolved
 
-- [x] Source font → Noto Sans v2.015 static, 4 styles + OFL.txt in
-  `sources/`, fetched from the Google Fonts manifest.
-- [x] One source or separate serif? → One source for all families.
+- [x] Source font → Noto Sans Regular/Italic/Medium/MediumItalic + OFL.txt
+  in `sources/`, from the Google Fonts manifest.
+- [x] Bold slots → Noto Medium (labeled Bold). Chosen after device tests:
+  Regular looked normal but removes all bold, SemiBold too heavy, Medium OK.
+- [x] One source or separate serif? → One source (Noto Sans). Noto Serif
+  for Rakuten Serif was tried and rejected: looked ugly on device.
 - [x] Target devices? → Libra H2O (4.38.23697) + Clara BW 2024.
-- [x] Ship Avenir/Georgia? → Yes, all 16 files, one tgz for both devices.
-  On Clara BW the 8 legacy files are simply extra and unused.
-- [x] Avenir regular/italic → labelled Medium / Medium Italic, weight 500,
-  to mirror stock.
+- [x] Ship Avenir/Georgia? → No (changed). Only Rakuten Sans/Serif matter;
+  the build ships just those 8 files.
 - [x] Source name vs. license text → fine. Source is a Google Fonts (OFL)
   font; drop its name from the name table, ship the license file, name the
   real font in README.

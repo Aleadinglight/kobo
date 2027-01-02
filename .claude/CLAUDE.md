@@ -1,8 +1,9 @@
 # CLAUDE.md
 
-Builds `KoboRoot.tgz`: a patch that replaces the Kobo **system UI font** (the
-font of the Kobo's own screens: titles, menus, progress, TOC) with a
-Vietnamese-capable font. In user docs say "system UI font" vs "book font",
+Builds `KoboRoot.tgz`: a patch that replaces the Kobo **system UI fonts**
+Rakuten Sans and Rakuten Serif (the fonts of the Kobo's own screens: titles,
+menus, progress, TOC) with Noto Sans, which covers Vietnamese. Only these two families
+matter. In user docs say "system UI font" vs "book font",
 not "interface".
 
 Out of scope: book text (use normal sideloaded fonts), UI translation,
@@ -15,9 +16,10 @@ contains, with commands). Keep them current.
 ## Targets
 
 - Devices: Kobo Libra H2O (fw 4.38.23697) and Clara BW 2024 (fw 4.45). Their
-  Rakuten UI fonts are byte-identical; only Libra H2O also ships
-  Avenir/Georgia. Details
-  and commands: `docs/FIRMWARE.md`.
+  Rakuten UI fonts are byte-identical. Details and commands:
+  `docs/FIRMWARE.md`.
+- Legacy Avenir/Georgia are **not** patched (dropped after the bold-UI
+  tests; see Known limits).
 - Font directory on device: `/usr/local/Trolltech/QtEmbedded-4.6.2-arm/lib/fonts/`
   (nickel uses Qt 4.6.2 embedded).
 - Stock fonts there are wrapped (`QTD` + length + zlib). We ship plain TTF,
@@ -41,57 +43,48 @@ applies it on reboot and deletes it.
 "Kobo Nickel" in the reading-font picker is a book font, unrelated to the
 nickel process. We don't touch reading fonts.
 
-## Source font
+## Source fonts
 
-- `sources/` holds only what the build needs: Noto Sans v2.015 static
-  Regular/Bold/Italic/BoldItalic `.ttf` + `OFL.txt` (from the Google Fonts
-  manifest). A Google Fonts family zip dropped there works too: the build
-  picks the normal-width RIBBI statics and ignores variable, other weights
-  and other widths (`scripts/fonts.py`).
-- The same source feeds every target family. Rakuten Sans and Rakuten Serif
-  (and Avenir / Georgia) end up identical — intended.
+- `sources/`: Noto Sans v2.015 static Regular, Italic, Medium, MediumItalic
+  `.ttf` + `OFL.txt`, fetched from the Google Fonts manifest. It feeds both
+  Rakuten Sans and Rakuten Serif (Noto Serif was tried and rejected: the user
+  found it ugly on device). A Google Fonts family zip dropped there works too: the build picks those 4 normal-width statics
+  and ignores variable, other weights and other widths (`scripts/fonts.py`).
 - Code must not hardcode the source's name; read it from the font files.
-- README names the real font and ships its license, even though the internal
-  name is rewritten.
+- README names the real fonts and links their licenses, even though the
+  internal names are rewritten.
 
 ## Target files
 
 Defined once in `scripts/targets.py`; must match this table. Verified
 against firmware (see `docs/FIRMWARE.md`). Weight = stock `usWeightClass`.
 
-| Filename | Family | Subfamily | Weight | On |
+| Filename | Family | Subfamily | Weight | Source |
 |---|---|---|---|---|
-| RakutenSansUIApp-Regular.ttf | Rakuten Sans | Regular | 400 | both |
-| RakutenSansUIApp-Bold.ttf | Rakuten Sans | Bold | 700 | both |
-| RakutenSansUIApp-Italic.ttf | Rakuten Sans | Italic | 400 | both |
-| RakutenSansUIApp-BoldItalic.ttf | Rakuten Sans | Bold Italic | 700 | both |
-| RakutenSerifApp-Regular.ttf | Rakuten Serif | Regular | 400 | both |
-| RakutenSerifApp-Bold.ttf | Rakuten Serif | Bold | 700 | both |
-| RakutenSerifApp-Italic.ttf | Rakuten Serif | Italic | 400 | both |
-| RakutenSerifApp-BoldItalic.ttf | Rakuten Serif | Bold Italic | 700 | both |
-| Avenir.ttf | Avenir Next | Medium | 500 | Libra H2O |
-| Avenir-Bold.ttf | Avenir Next | Bold | 700 | Libra H2O |
-| Avenir-Italic.ttf | Avenir Next | Medium Italic | 500 | Libra H2O |
-| Avenir-BoldItalic.ttf | Avenir Next | Bold Italic | 700 | Libra H2O |
-| georgia.ttf | Georgia | Regular | 400 | Libra H2O |
-| georgiab.ttf | Georgia | Bold | 700 | Libra H2O |
-| georgiai.ttf | Georgia | Italic | 400 | Libra H2O |
-| georgiaz.ttf | Georgia | Bold Italic | 700 | Libra H2O |
+| RakutenSansUIApp-Regular.ttf | Rakuten Sans | Regular | 400 | Regular |
+| RakutenSansUIApp-Bold.ttf | Rakuten Sans | Bold | 700 | Medium |
+| RakutenSansUIApp-Italic.ttf | Rakuten Sans | Italic | 400 | Italic |
+| RakutenSansUIApp-BoldItalic.ttf | Rakuten Sans | Bold Italic | 700 | MediumItalic |
+| RakutenSerifApp-Regular.ttf | Rakuten Serif | Regular | 400 | Regular |
+| RakutenSerifApp-Bold.ttf | Rakuten Serif | Bold | 700 | Medium |
+| RakutenSerifApp-Italic.ttf | Rakuten Serif | Italic | 400 | Italic |
+| RakutenSerifApp-BoldItalic.ttf | Rakuten Serif | Bold Italic | 700 | MediumItalic |
+
+Bold slots get **Medium** outlines but are labeled Bold (weight 700, bold
+flags on) so the Kobo still uses them as its Bold. Full Bold looked too heavy
+on the device (user test on Clara BW).
 
 Filenames must match the firmware exactly. A wrong name adds a file instead
 of overwriting, and the stock font silently wins. Only change a filename or
 name based on a firmware listing, never by guessing.
-
-Ship all 16 in one tgz for both devices. On Clara BW the Avenir/Georgia
-files are extra and unused.
 
 ## Verification (gates the build)
 
 One script, two passes. Any failure stops the build.
 
 **Sources (before rebrand):**
-- `usWeightClass`: 400 Regular/Italic, 700 Bold/BoldItalic
-- Bold flag (fsSelection bit 5 + macStyle bit 0) on Bold styles only
+- `usWeightClass`: 400 Regular/Italic, 500 Medium/MediumItalic
+- Bold flag off on all four (Medium is not a bold style)
 - 4 distinct file hashes
 - Italic bit set on italics, clear on uprights
 - Static: no `fvar` (variable fonts fail silently on Kobo; Google Fonts'
@@ -101,17 +94,13 @@ One script, two passes. Any failure stops the build.
 
 **Outputs (after rebrand):**
 - Exactly the filenames in the target table
-- Weight matches the table's Weight column; italic and bold flags per
-  target style (the bold flag is what catches Regular outlines in a Bold
-  slot, since the weight number is rewritten)
-- Hashes differ across styles (same style may share a hash — same source)
+- Weight matches the table; italic flag per style; bold flags on exactly
+  the Bold slots
+- Outlines match the intended source style (compares glyph data): catches
+  a wrong source in a slot, e.g. Regular in a Bold slot
 - Family/subfamily match the table
-- Source font name appears nowhere in the name table
+- Source font names appear nowhere in the name table
 - Vietnamese coverage survived
-
-The output pass is not redundant: a wrong-source-in-wrong-slot bug is only
-visible by reading outputs back. Weight and hash matter most — a
-wrong-weight source gives a uniformly bold UI while everything else passes.
 
 ## Build
 
@@ -123,10 +112,10 @@ OS-specific scripts.
   (official pure-Python wheel, sha256 matches PyPI, MIT). 4.60.2 is the
   newest that supports Python 3.9, which is what macOS's command-line tools
   ship. `build.py` puts it on `sys.path` and imports from it directly.
-- Pipeline: find the zip in `sources/` → extract the 4 styles → verify
-  sources → rebrand to the 16 targets → verify outputs → write
+- Pipeline: pick the 4 styles from `sources/` → verify sources → rebrand to
+  the 8 targets → verify outputs → write
   `build/KoboRoot.tgz` with Python's `tarfile`.
-- The tgz: exactly the 16 files under `usr/local/Trolltech/QtEmbedded-4.6.2-arm/lib/fonts/`,
+- The tgz: exactly the 8 files under `usr/local/Trolltech/QtEmbedded-4.6.2-arm/lib/fonts/`,
   USTAR, owner root, mode 0644, **no directory entries** (extracting over `/`
   must not touch existing directories). Read back after writing.
 - Reproducible: fixed mtimes, no font timestamp recalculation. Same hash on
@@ -143,11 +132,14 @@ OS-specific scripts.
 - Firmware updates restore stock fonts → re-copy the same tgz.
 - If firmware renames UI families again (as with Avenir → Rakuten Sans),
   re-check the firmware as in `docs/FIRMWARE.md`, update `targets.py`, rebuild.
-- A previous build rendered the UI bold; most likely wrong-weight sources,
-  which the weight check now catches. Only if it recurs with verified
-  weights: test a tgz whose Bold file carries Regular outlines. Normal →
-  font-side fixable; still bold → nickel stylesheet / synthetic bold, no
-  font-side fix.
+- Bold UI (resolved by using Medium): the home screen uses the Rakuten Sans
+  Bold file (test: Regular outlines in Bold slots → home screen normal).
+  Our full Bold measured as dark as stock Bold, and dropping Avenir/Georgia
+  didn't change it, so the exact reason stock looks lighter is unknown;
+  Medium was the user's pick after on-device tests.
+- `KoboRoot.tgz` can only add or overwrite files. Avenir/Georgia installed by
+  older builds stay on the device; they were tested and are not the cause of
+  the bold UI.
 
 ## Rules
 
@@ -163,3 +155,6 @@ OS-specific scripts.
    that needs installing.
 6. Focus on shipping. Only raise issues that would break the build or the
    result on the device; skip out-of-scope or hypothetical concerns.
+7. Talk to the user before doing things: explain the next step briefly and
+   wait for an OK before building, testing or changing anything. Keep
+   replies short and plain.

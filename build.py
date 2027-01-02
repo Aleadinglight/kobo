@@ -74,32 +74,31 @@ def check_tgz(outputs):
 
 def main():
     print(f"Reading fonts from {SOURCES.relative_to(ROOT)}/")
-    picked, errors = fonts.load_sources(SOURCES)
+    source, errors = fonts.load_sources(SOURCES)
     if errors:
         fail("Finding source fonts", errors)
-    for style, (label, _, _) in picked.items():
-        print(f"   {style:<11} {label}")
-    source_family = fonts.family_name(picked["Regular"][2])
-
-    errors = verify.check_sources(picked)
+    for style, (label, _, _) in source.items():
+        print(f"   {style:<13} {label}")
+    errors = verify.check_sources(source)
     if errors:
         fail("Source font check", errors)
-    print(f"✅ Source fonts OK ({source_family})")
+    print(f"✅ Source fonts OK ({fonts.family_name(source['Regular'][2])})")
 
     outputs = {}
     for filename, family, subfamily, weight, style in TARGETS:
-        font = fonts.rebrand(picked[style][1], family, subfamily, weight)
+        font = fonts.rebrand(source[style][1], family, subfamily, weight)
         buf = io.BytesIO()
         font.save(buf)
         outputs[filename] = buf.getvalue()
 
-    errors = verify.check_outputs(outputs, source_family)
+    errors = verify.check_outputs(outputs, source)
     if errors:
         fail("Output font check", errors)
     print(f"✅ {len(outputs)} Kobo fonts OK")
 
-    OUT.mkdir(exist_ok=True)
-    (OUT / "fonts").mkdir(exist_ok=True)
+    (OUT / "fonts").mkdir(parents=True, exist_ok=True)
+    for old in (OUT / "fonts").glob("*.ttf"):
+        old.unlink()
     for filename, data in outputs.items():
         (OUT / "fonts" / filename).write_bytes(data)
     write_tgz(outputs)

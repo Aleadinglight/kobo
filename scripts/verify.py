@@ -26,8 +26,7 @@ def _flag(font, fs_bit, mac_bit):
 
 
 def _font_checks(label, font, weight, italic, bold):
-    """bold: True for Bold/BoldItalic styles. Catches Regular outlines in a
-    Bold slot even when the weight number was rewritten."""
+    """bold: whether the bold flags (fsSelection bit 5, macStyle bit 0) must be on."""
     errors = []
     actual = font["OS/2"].usWeightClass
     if actual != weight:
@@ -47,35 +46,46 @@ def _font_checks(label, font, weight, italic, bold):
     return errors
 
 
-def check_sources(picked):
-    """picked: {style: (label, bytes, TTFont)} from fonts.load_sources."""
+def check_sources(source):
+    """source: {style: (label, bytes, TTFont)} from fonts.load_sources.
+    Medium is not a bold style, so every source must have the bold flag off."""
     errors = []
-    for style, (label, _, font) in picked.items():
+    for style, (label, _, font) in source.items():
         weight, italic = STYLES[style]
-        errors += _font_checks(f"{label} ({style})", font, weight, italic, weight == 700)
-    hashes = {hashlib.sha256(data).hexdigest() for _, data, _ in picked.values()}
-    if len(hashes) != len(picked):
+        errors += _font_checks(f"{label} ({style})", font, weight, italic, False)
+    hashes = {hashlib.sha256(data).hexdigest() for _, data, _ in source.values()}
+    if len(hashes) != len(source):
         errors.append("Some source styles are the same file (identical hashes)")
     return errors
 
 
-def check_outputs(outputs, source_family):
-    """outputs: {filename: bytes} as written. Re-reads every file from bytes."""
+def _outline(font, ch):
+    glyf = font["glyf"]
+    return glyf[font.getBestCmap()[ord(ch)]].compile(glyf)
+
+
+def check_outputs(outputs, source):
+    """outputs: {filename: bytes} as written. source: {style: (label, bytes, TTFont)}.
+    Re-reads every output from bytes."""
     errors = []
     expected = {t[0] for t in TARGETS}
     if set(outputs) != expected:
         errors.append(f"Output files differ from targets: extra {sorted(set(outputs) - expected)}, "
                       f"missing {sorted(expected - set(outputs))}")
 
-    style_by_hash = {}
-    tokens = {source_family.lower(), source_family.replace(" ", "").lower()}
+    from .fonts import family_name
+    fam = family_name(source["Regular"][2])
+    tokens = {fam.lower(), fam.replace(" ", "").lower()}
+
     for filename, family, subfamily, weight, style in TARGETS:
         if filename not in outputs:
             continue
-        data = outputs[filename]
-        font = TTFont(io.BytesIO(data))
-        src_weight, italic = STYLES[style]
-        errors += _font_checks(filename, font, weight, italic, src_weight == 700)
+        font = TTFont(io.BytesIO(outputs[filename]))
+        errors += _font_checks(filename, font, weight, STYLES[style][1], weight >= 700)
+
+        # Right source in the right slot: outlines must match the source style exactly.
+        if any(_outline(font, ch) != _outline(source[style][2], ch) for ch in "Hnoaệ"):
+            errors.append(f"{filename}: letters don't come from the {style} source")
 
         name = font["name"]
         if name.getDebugName(1) != family or name.getDebugName(2) != subfamily:
@@ -83,10 +93,5 @@ def check_outputs(outputs, source_family):
                           f"expected '{family} / {subfamily}'")
         for r in name.names:
             if any(t in r.toUnicode().lower() for t in tokens):
-                errors.append(f"{filename}: name ID {r.nameID} still mentions '{source_family}'")
-
-        style_by_hash.setdefault(hashlib.sha256(data).hexdigest(), set()).add(style)
-    for styles in style_by_hash.values():
-        if len(styles) > 1:
-            errors.append(f"Different styles produced identical files: {sorted(styles)}")
+                errors.append(f"{filename}: name ID {r.nameID} still mentions the source font name")
     return errors
